@@ -1,0 +1,31 @@
+MARS NAV - carte de navigation martienne hors ligne (2D / 3D)
+==============================================================
+C'est un logiciel : pas de navigateur, pas de serveur a lancer, pas d'Internet.
+
+INSTALLATION AVEC L'INSTALLATEUR (Windows)
+  Lancer MarsNav-Setup.exe. Au premier lancement, Mars Nav telecharge la carte (environ 15 Go, 22 Go de
+  place a prevoir) dans %LOCALAPPDATA%\MarsNav\web. Le telechargement peut etre interrompu : il reprend
+  ou il s'etait arrete. Ensuite, plus besoin d'Internet.
+
+INSTALLATION A LA MAIN
+  1. Decompresser le dossier MarsNav-... de votre machine :
+       MarsNav-win32-x64     PC Windows 64 bits
+       MarsNav-linux-x64     PC Linux 64 bits
+       MarsNav-linux-arm64   Raspberry Pi 4 / 5 (systeme 64 bits)
+  2. Copier le dossier de donnees web (tuiles, reliefs, pages) A COTE de l'executable :
+       MarsNav-win32-x64/MarsNav.exe
+       MarsNav-win32-x64/web/index3d.html ...
+     ou ailleurs, et l'indiquer :  MarsNav --data=CHEMIN/vers/web   (ou variable MARS_DATA)
+  3. Lancer MarsNav.exe (Windows) ou ./MarsNav (Linux, Raspberry Pi).
+     Sur Raspberry Pi, si l'affichage est lent ou noir :  ./MarsNav --ignore-gpu-blocklist
+
+UTILISATION
+  F1  vue 3D (relief)      F2  vue 2D (plan)      F11  plein ecran      F5  recharger
+  Sous le curseur : altitude, angle de pente et sens de la descente, source du relief.
+  Liste Zones importantes : un clic pour s'y rendre ; la qualite du relief et de l'image est indiquee.
+  Contour orange pointille : image dont la position sur le relief n'a pas pu etre verifiee.
+
+RECONSTRUIRE (developpeur)
+  cd app && npm install && node build.js            # toutes les cibles
+  npm start                                          # lancer depuis les sources
+  MarsNav --selftest --out=essai                     # controle automatique (essai.json, essai.png)

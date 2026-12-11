@@ -1,0 +1,112 @@
+// route.js — itinéraire interactif (vues 2D et 3D) : clic départ, clic arrivée, A* haute résolution dans un Worker.
+// Affiche le chemin choisi (plein) et la ligne droite (pointillés), avec longueur réelle, pente max, dénivelé, durée.
+// Profils : Direct / Équilibré / Prudent (pénalité de pente) ; plafond dur 25° piéton, 15° rover.
+// API pour les autres scripts : MarsRoute.setObstacles([{lon, lat, r}]) -> recalcul automatique.
+window.MarsRoute = (() => {
+  const base = new URL(".", location.href).href;
+  const worker = new Worker("lib/route_worker.js");
+  worker.postMessage({ type: "init", base });
+  let map = null, start = null, goal = null, next = "start", obstacles = [], seq = 0, last = null, smax = 25, profile = "equilibre";
+  const listeners = [];
+
+  // ---- panneau
+  const css = `#route{position:absolute;z-index:5;right:72px;top:12px;width:330px;padding:10px 12px;font:13px/1.4 system-ui,sans-serif}
+  #route h4{margin:0 0 6px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+  #route .btns{display:flex;gap:6px;margin:6px 0}#route button,#route select{font:inherit;background:rgba(255,255,255,.08);color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:7px;padding:3px 8px;cursor:pointer}
+  #route button.on{background:#ff7a1a;border-color:#ff7a1a;color:#111}#route .r{display:grid;grid-template-columns:auto 1fr 1fr;gap:1px 10px;margin-top:6px}#route .r .h{font-size:11px;opacity:.75}#route .bad{color:#ff6b5e}#route .sel{display:flex;gap:6px;margin:4px 0}#route .sel label{font-size:11px;opacity:.75;display:flex;flex-direction:column;gap:2px}
+  #route .r b{font-variant-numeric:tabular-nums}#route .msg{margin-top:6px;color:#ffcf66}#route .tag{opacity:.65;font-size:11px}
+  #route .ai{font-size:11px;padding:1px 6px;border-radius:9px;background:rgba(255,255,255,.1)}#route .ai.on{background:#2f8f4e}`;
+  document.head.insertAdjacentHTML("beforeend", `<style>${css}</style>`);
+  document.body.insertAdjacentHTML("beforeend", `<section id="route" class="glass">
+    <h4>Itinéraire <span id="r_ai" class="ai" title="Serveur d'observations IA">IA hors ligne</span></h4>
+    <div class="btns"><button id="r_s" class="on">Départ</button><button id="r_g">Arrivée</button><button id="r_x">Effacer</button></div>
+    <div class="sel"><label>Profil<select id="r_prof" title="Pénalité de pente : Direct (pente/25°)², Équilibré (pente/15°)², Prudent (pente/10°)³">
+        <option value="direct">Direct</option><option value="equilibre" selected>Équilibré</option><option value="prudent">Prudent</option></select></label>
+      <label>Plafond<select id="r_max" title="Pente maximale franchissable (case interdite au-delà)"><option value="25">≤ 25° piéton</option><option value="15">≤ 15° rover</option></select></label></div>
+    <div id="r_out" class="tag">Cliquez le départ sur la carte (zones à relief détaillé : Jezero, Gale, Mawrth, Oxia…).</div></section>`);
+  const $ = (id) => document.getElementById(id);
+  const fmtM = (m) => m >= 1000 ? `${(m / 1000).toFixed(2).replace(".", ",")} km` : `${Math.round(m)} m`;
+  const fmtT = (s) => s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.round(s % 3600 / 60)).padStart(2, "0")}` : `${Math.max(1, Math.round(s / 60))} min`;
+  const setMode = (m) => { next = m; $("r_s").classList.toggle("on", m === "start"); $("r_g").classList.toggle("on", m === "goal"); };
+  $("r_s").onclick = (e) => { e.stopPropagation(); setMode("start"); };
+  $("r_g").onclick = (e) => { e.stopPropagation(); setMode("goal"); };
+  $("r_x").onclick = (e) => { e.stopPropagation(); start = goal = last = null; draw(); setMode("start"); $("r_out").innerHTML = `<span class="tag">Cliquez le départ sur la carte.</span>`; };
+  $("r_max").onchange = (e) => { smax = +e.target.value; compute(); };
+  $("r_prof").onchange = (e) => { profile = e.target.value; compute(); };
+  $("route").addEventListener("click", (e) => e.stopPropagation());
+
+  // ---- carte
+  const empty = { type: "FeatureCollection", features: [] };
+  function draw() {
+    if (!map || !map.getSource("hr_route")) return;
+    map.getSource("hr_route").setData(last && last.ok ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: last.coords } } : empty);
+    map.getSource("hr_direct").setData(start && goal ? { type: "Feature", properties: { bad: !!(last && last.direct && (last.direct.max_slope_deg > smax || last.direct.obstacles_hit)) },
+      geometry: { type: "LineString", coordinates: [start, goal] } } : empty);
+    const f = [];
+    if (start) f.push({ type: "Feature", properties: { kind: "depart" }, geometry: { type: "Point", coordinates: start } });
+    if (goal) f.push({ type: "Feature", properties: { kind: "arrivee" }, geometry: { type: "Point", coordinates: goal } });
+    map.getSource("hr_pts").setData({ type: "FeatureCollection", features: f });
+  }
+  function attach(m) {
+    map = m;
+    map.addSource("hr_route", { type: "geojson", data: empty });
+    map.addSource("hr_pts", { type: "geojson", data: empty });
+    map.addSource("hr_direct", { type: "geojson", data: empty });
+    map.addLayer({ id: "hr_direct", type: "line", source: "hr_direct", paint: { "line-color": ["case", ["get", "bad"], "#ff6b5e", "#ffffff"],
+      "line-width": 2.5, "line-opacity": 0.85, "line-dasharray": [2, 2] } });
+    map.addLayer({ id: "hr_route_casing", type: "line", source: "hr_route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#002b33", "line-width": 8, "line-opacity": 0.6 } });
+    map.addLayer({ id: "hr_route", type: "line", source: "hr_route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#00e5ff", "line-width": 4 } });
+    map.addLayer({ id: "hr_pts", type: "circle", source: "hr_pts", paint: { "circle-radius": 8, "circle-color": ["match", ["get", "kind"], "depart", "#2e86ff", "#ffb347"],
+      "circle-stroke-color": "#fff", "circle-stroke-width": 3, "circle-pitch-alignment": "map" } });
+    map.on("click", (e) => {
+      const p = [e.lngLat.lng, e.lngLat.lat];
+      if (next === "start") { start = p; worker.postMessage({ type: "prefetch", ll: p }); if (!goal) setMode("goal"); } else { goal = p; setMode("start"); }
+      last = null; draw(); compute();
+    });
+    draw();
+  }
+  (function wait() { if (window.map && window.map.addSource) { try { attach(window.map); return; } catch (e) { /* style pas encore prêt */ } } setTimeout(wait, 150); })();
+
+  // ---- calcul
+  let pending = null;
+  function compute() {
+    if (!start || !goal) { if (start) $("r_out").innerHTML = `<span class="tag">Cliquez l'arrivée.</span>`; return; }
+    const id = ++seq;
+    $("r_out").innerHTML = `<span class="tag">Calcul…</span>`;
+    worker.postMessage({ type: "plan", id, start, goal, smax, profile, obstacles });
+  }
+  worker.onmessage = (e) => {
+    const m = e.data; if (m.type !== "result" || m.id !== seq) return;
+    const r = m.res; last = r; draw();
+    const D = r.direct, slopeCol = (v) => v > r.smax ? "#ff6b5e" : v >= 20 ? "#ff9d2e" : v >= 15 ? "#ffe04a" : "#8fd18f";
+    const deg = (v) => `<b style="color:${slopeCol(v)}">${v.toFixed(1).replace(".", ",")}°</b>`;
+    const dcol = D ? `${fmtM(D.length_m)}` : "—";
+    const dnote = D ? (D.max_slope_deg > r.smax ? `<span class="bad">trop raide (> ${r.smax}°)</span>` : D.obstacles_hit ? `<span class="bad">traverse ${D.obstacles_hit} bloc${D.obstacles_hit > 1 ? "s" : ""}</span>` : "franchissable") : "";
+    if (!r.ok) {
+      $("r_out").innerHTML = `<div class="msg"><b>Aucun chemin sûr</b> sous ${r.smax}°${r.obstacles ? " en évitant les blocs" : ""} : aucune pente n'est forcée.</div>` +
+        (D ? `<div class="r"><span></span><span class="h">Choisi</span><span class="h">Direct (pointillés)</span>
+          <span>Longueur</span><b>—</b><b>${dcol}</b><span>Pente max</span><b>—</b>${deg(D.max_slope_deg)}</div><div class="tag">${dnote} · calcul ${r.ms} ms</div>` : "");
+      listeners.forEach(f => f(r)); return;
+    }
+    const detour = r.length_m - D.length_m;
+    $("r_out").innerHTML = `<div class="r"><span></span><span class="h">Choisi (${r.profile})</span><span class="h">Direct (pointillés)</span>
+      <span>Longueur</span><b>${fmtM(r.length_m)}</b><b>${dcol}</b>
+      <span>Pente max</span>${deg(r.max_slope_deg)}${deg(D.max_slope_deg)}
+      <span>Dénivelé</span><b>+${Math.round(r.up_m)} / −${Math.round(r.down_m)} m</b><b>+${Math.round(D.up_m)} / −${Math.round(D.down_m)} m</b>
+      <span>Durée</span><b>≈ ${fmtT(r.duration_s)}</b><b>≈ ${fmtT(D.duration_s)}</b></div>
+      <div class="tag" style="margin-top:4px">Direct : ${dnote}. Détour ${detour >= 0 ? "+" : "−"}${fmtM(Math.abs(detour))} (${D.length_m > 0 ? "×" + (r.length_m / D.length_m).toFixed(2).replace(".", ",") : ""}).</div>
+      <div class="tag">Obstacles : ${r.obstacles} évité${r.obstacles > 1 ? "s" : ""} (rayon + ${r.margin_m} m)${r.ignored ? `, ${r.ignored} ignoré (sur départ/arrivée)` : ""}</div>
+      <div class="tag">Milieu du tracé : lon <b>${r.coords[r.coords.length >> 1][0].toFixed(5)}</b> lat <b>${r.coords[r.coords.length >> 1][1].toFixed(5)}</b></div>
+      <div class="tag">Relief ${r.cell_fine_m.toFixed(1).replace(".", ",")} m/px, couloir ±${Math.round(r.corridor_m)} m, grossier ${Math.round(r.cell_coarse_m)} m · calcul ${r.ms} ms</div>`;
+    listeners.forEach(f => f(r));
+  };
+
+  return {
+    setObstacles(list) { const key = JSON.stringify(list); if (key === JSON.stringify(obstacles)) return; obstacles = list;
+      clearTimeout(pending); pending = setTimeout(compute, 150); },
+    setAI(on) { const b = $("r_ai"); b.textContent = on ? "IA connectée" : "IA hors ligne"; b.classList.toggle("on", on); },
+    plan(s, g, opts = {}) { start = s; goal = g; if (opts.smax) { smax = opts.smax; $("r_max").value = String(smax); } if (opts.profile) { profile = opts.profile; $("r_prof").value = profile; } compute(); },
+    onResult(f) { listeners.push(f); },
+    get state() { return { start, goal, obstacles, smax, profile, last }; },
+  };
+})();

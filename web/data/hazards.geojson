@@ -1,0 +1,4 @@
+{"type":"FeatureCollection","features":[
+ {"type":"Feature","properties":{"name":"Champ de rochers"},"geometry":{"type":"Polygon","coordinates":[[[100,-50],[220,-60],[230,40],[110,60],[100,-50]]]}},
+ {"type":"Feature","properties":{"name":"Gros rocher","radius":15},"geometry":{"type":"Point","coordinates":[-120,-150]}}
+]}

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navigation Jezero</title>
+<link rel="stylesheet" href="lib/leaflet.css">
+<style>
+  html, body, #map { height: 100%; margin: 0; background: #111; }
+  .hud { position: absolute; z-index: 1000; background: rgba(15,15,20,.85); color: #eee;
+         font: 14px/1.4 system-ui, sans-serif; padding: 8px 12px; border-radius: 8px; }
+  #info { top: 10px; left: 55px; }
+  #coords { bottom: 25px; left: 10px; font-family: ui-monospace, monospace; font-size: 12px; }
+  #info b { color: #ffb347; }
+  .tag { font-size: 11px; color: #aaa; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="info" class="hud">Chargement…</div>
+<div id="coords" class="hud"></div>
+<script src="lib/leaflet.js"></script>
+<script>
+(async () => {
+  const get = (u) => fetch(u, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const M = await get("data/meta.json");
+  if (!M) { document.getElementById("info").textContent = "data/meta.json introuvable : lancez build_map.sh"; return; }
+
+  // ---- Repère : 1 unité Leaflet = 1 mètre local ; lat = Y (Nord), lng = X (Est) ----
+  const s = 1 / (M.res * 2 ** M.maxZoom);
+  const crs = L.extend({}, L.CRS.Simple, { transformation: new L.Transformation(s, -M.xmin * s, -s, M.ymax * s) });
+  const P = (x, y) => L.latLng(y, x);
+  const bounds = L.latLngBounds(P(M.xmin, M.ymax - M.size_m), P(M.xmin + M.size_m, M.ymax));
+
+  const map = L.map("map", { crs, minZoom: 0, maxZoom: M.maxZoom + 2, zoomSnap: 0.5,
+                             maxBounds: bounds.pad(0.2), attributionControl: true });
+  map.fitBounds(bounds);
+
+  const tiles = (name, opt = {}) => L.tileLayer(`tiles/${name}/{z}/{x}/{y}.png`,
+    Object.assign({ maxNativeZoom: M.maxZoom, maxZoom: M.maxZoom + 2, noWrap: true, bounds,
+                    tileSize: 256 }, opt));
+  const img = tiles("img", { attribution: "HiRISE / MNT : NASA/JPL/UArizona, USGS" }).addTo(map);
+  const relief = tiles("relief", { opacity: 0.55 });
+  const slope = tiles("slope").addTo(map);
+
+  // ---- Habitat / cible / itinéraire / dangers ----
+  const habitat = L.circleMarker(P(0, 0), { radius: 9, color: "#fff", fillColor: "#2e86ff", fillOpacity: 1, weight: 2 })
+    .bindTooltip("Habitat", { permanent: true, direction: "right" }).addTo(map);
+  const routeLayer = L.layerGroup().addTo(map);
+  const hazardLayer = L.layerGroup().addTo(map);
+  const toLL = (c) => P(c[0], c[1]);
+
+  const haz = await get("data/hazards.geojson");
+  if (haz) L.geoJSON(haz, {
+    coordsToLatLng: toLL,
+    style: { color: "#ff3b30", weight: 2, fillOpacity: 0.25 },
+    pointToLayer: (f, ll) => L.circle(ll, { radius: (f.properties || {}).radius || 10, color: "#ff3b30" })
+  }).addTo(hazardLayer);
+
+  const R = await get("data/route.geojson");
+  let target = null;
+  if (R) {
+    const f = R.features[0], pr = f.properties;
+    L.geoJSON(R, { coordsToLatLng: toLL, style: { color: "#00e5ff", weight: 4 } }).addTo(routeLayer);
+    target = pr.target;
+    L.circleMarker(P(...target), { radius: 9, color: "#fff", fillColor: "#ffb347", fillOpacity: 1, weight: 2 })
+      .bindTooltip("Cible", { permanent: true, direction: "right" }).addTo(routeLayer);
+  }
+
+  L.control.layers({ "Image HiRISE": img },
+    { "Relief": relief, "Pentes dangereuses": slope, "Itinéraire": routeLayer, "Zones à éviter": hazardLayer },
+    { collapsed: false }).addTo(map);
+  L.control.scale({ imperial: false }).addTo(map);
+
+  // ---- Infos ----
+  const deg = 180 / Math.PI;
+  const toLonLat = (x, y) => [M.lon0 + x / (M.R * Math.cos(M.lat0 / deg)) * deg, M.lat0 + y / M.R * deg];
+  const bearing = (x, y) => ((Math.atan2(x, y) * deg) + 360) % 360;  // 0° = Nord
+  const info = document.getElementById("info");
+  info.innerHTML = R
+    ? `<b>Itinéraire</b> ${R.features[0].properties.length_m} m · pente max ${R.features[0].properties.max_slope_deg}°<br>
+       Cap vers la cible ${bearing(...target).toFixed(0)}° · ligne droite ${R.features[0].properties.direct_m} m<br>
+       <span class="tag">Carte : données NASA réelles · position : simulée</span>`
+    : `Pas d'itinéraire : <code>python3 make_cost.py --target X Y</code><br><span class="tag">Cliquez sur la carte pour lire X Y</span>`;
+
+  const coords = document.getElementById("coords");
+  map.on("mousemove", (e) => {
+    const x = e.latlng.lng, y = e.latlng.lat, [lo, la] = toLonLat(x, y);
+    coords.textContent = `X ${x.toFixed(1)} m  Y ${y.toFixed(1)} m  |  ${la.toFixed(5)}°N ${lo.toFixed(5)}°E`;
+  });
+  map.on("click", (e) => {
+    const x = e.latlng.lng.toFixed(0), y = e.latlng.lat.toFixed(0);
+    L.popup().setLatLng(e.latlng).setContent(
+      `X ${x} m, Y ${y} m<br>Distance habitat : ${Math.hypot(x, y).toFixed(0)} m<br>
+       <code>python3 make_cost.py --target ${x} ${y}</code>`).openOn(map);
+  });
+})();
+</script>
+</body>
+</html>

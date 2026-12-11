@@ -1,0 +1,7 @@
+{
+  "themis": {
+    "minzoom": 0,
+    "maxzoom": 10,
+    "ext": "webp"
+  }
+}

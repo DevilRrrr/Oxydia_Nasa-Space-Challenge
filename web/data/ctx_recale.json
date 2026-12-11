@@ -1,0 +1,205 @@
+{
+ "_note": "CTX Murray Lab recalé sur le relief de chaque zone (ctx_recale.py)",
+ "zones": {
+  "jezero": {
+   "dir": "tiles3d/ctx_jezero",
+   "ext": "webp",
+   "minzoom": 10,
+   "maxzoom": 14,
+   "bounds": [
+    77.08046545922367,
+    18.1310273909634,
+    77.7789751662947,
+    18.801194481872802
+   ],
+   "tiles": {
+    "14": 1056,
+    "13": 272,
+    "12": 72,
+    "11": 25,
+    "10": 9
+   },
+   "champ_max_m": 149.5,
+   "avant": {
+    "n": 206,
+    "median_E_m": 50.7,
+    "median_N_m": 17.2,
+    "median_norme_m": 53.9,
+    "p95_norme_m": 80.3,
+    "max_norme_m": 91.3,
+    "min_E_m": 17.2,
+    "max_E_m": 88.4,
+    "min_N_m": 1.7,
+    "max_N_m": 55.1,
+    "couverture_pct": 70.8
+   },
+   "apres": {
+    "n": 225,
+    "median_E_m": 0.3,
+    "median_N_m": 0.0,
+    "median_norme_m": 5.3,
+    "p95_norme_m": 18.1,
+    "max_norme_m": 27.2,
+    "min_E_m": -25.9,
+    "max_E_m": 26.5,
+    "min_N_m": -11.3,
+    "max_N_m": 12.0,
+    "couverture_pct": 83.3
+   },
+   "built": "2026-11-15 09:59",
+   "couverture_verifiee_pct": 83.3,
+   "non_verifie": "data/ctx_nonverifie/jezero.geojson",
+   "couverture_km": 3.0
+  },
+  "gale": {
+   "dir": "tiles3d/ctx_gale",
+   "ext": "webp",
+   "minzoom": 10,
+   "maxzoom": 14,
+   "bounds": [
+    137.04416650612475,
+    -5.178652339315738,
+    137.76055905434544,
+    -4.0496047962656
+   ],
+   "tiles": {
+    "14": 1749,
+    "13": 459,
+    "12": 126,
+    "11": 35,
+    "10": 12
+   },
+   "champ_max_m": 141.0,
+   "avant": {
+    "n": 733,
+    "median_E_m": -94.7,
+    "median_N_m": 22.9,
+    "median_norme_m": 98.5,
+    "p95_norme_m": 120.9,
+    "max_norme_m": 138.6,
+    "min_E_m": -138.4,
+    "max_E_m": -60.8,
+    "min_N_m": -9.3,
+    "max_N_m": 56.1,
+    "couverture_pct": 97.8
+   },
+   "apres": {
+    "n": 776,
+    "median_E_m": -0.0,
+    "median_N_m": -0.1,
+    "median_norme_m": 2.3,
+    "p95_norme_m": 12.2,
+    "max_norme_m": 24.4,
+    "min_E_m": -21.9,
+    "max_E_m": 21.8,
+    "min_N_m": -20.0,
+    "max_N_m": 24.2,
+    "couverture_pct": 97.4
+   },
+   "built": "2026-11-15 10:02",
+   "couverture_verifiee_pct": 97.4,
+   "non_verifie": "data/ctx_nonverifie/gale.geojson",
+   "couverture_km": 3.0
+  },
+  "oxia": {
+   "dir": "tiles3d/ctx_oxia",
+   "ext": "webp",
+   "minzoom": 10,
+   "maxzoom": 14,
+   "bounds": [
+    -25.126828405531683,
+    17.547034024939396,
+    -24.30507105309936,
+    19.083268630044135
+   ],
+   "tiles": {
+    "14": 2850,
+    "13": 722,
+    "12": 200,
+    "11": 50,
+    "10": 18
+   },
+   "champ_max_m": 183.1,
+   "avant": {
+    "n": 40,
+    "median_E_m": 89.6,
+    "median_N_m": 37.8,
+    "median_norme_m": 98.8,
+    "p95_norme_m": 168.9,
+    "max_norme_m": 179.3,
+    "min_E_m": 31.9,
+    "max_E_m": 100.0,
+    "min_N_m": 27.6,
+    "max_N_m": 165.6,
+    "couverture_pct": 12.8
+   },
+   "apres": {
+    "n": 43,
+    "median_E_m": -0.0,
+    "median_N_m": 0.5,
+    "median_norme_m": 3.6,
+    "p95_norme_m": 10.3,
+    "max_norme_m": 15.7,
+    "min_E_m": -12.1,
+    "max_E_m": 15.2,
+    "min_N_m": -5.4,
+    "max_N_m": 6.1,
+    "couverture_pct": 13.4
+   },
+   "built": "2026-11-15 10:04",
+   "couverture_verifiee_pct": 13.4,
+   "non_verifie": "data/ctx_nonverifie/oxia.geojson",
+   "couverture_km": 3.0
+  },
+  "mawrth": {
+   "dir": "tiles3d/ctx_mawrth",
+   "ext": "webp",
+   "minzoom": 10,
+   "maxzoom": 14,
+   "bounds": [
+    -18.476183895108804,
+    21.47419716150115,
+    -17.858827237324668,
+    22.28183408751363
+   ],
+   "tiles": {
+    "14": 1160,
+    "13": 315,
+    "12": 88,
+    "11": 30,
+    "10": 12
+   },
+   "champ_max_m": 49.5,
+   "avant": {
+    "n": 27,
+    "median_E_m": 11.1,
+    "median_N_m": 1.0,
+    "median_norme_m": 19.4,
+    "p95_norme_m": 40.9,
+    "max_norme_m": 46.3,
+    "min_E_m": -17.9,
+    "max_E_m": 39.5,
+    "min_N_m": -43.1,
+    "max_N_m": 24.2,
+    "couverture_pct": 37.6
+   },
+   "apres": {
+    "n": 40,
+    "median_E_m": -0.3,
+    "median_N_m": 0.3,
+    "median_norme_m": 3.2,
+    "p95_norme_m": 12.1,
+    "max_norme_m": 25.5,
+    "min_E_m": -12.5,
+    "max_E_m": 14.6,
+    "min_N_m": -9.6,
+    "max_N_m": 20.9,
+    "couverture_pct": 42.9
+   },
+   "built": "2026-11-15 10:05",
+   "couverture_verifiee_pct": 42.9,
+   "non_verifie": "data/ctx_nonverifie/mawrth.geojson",
+   "couverture_km": 3.0
+  }
+ }
+}

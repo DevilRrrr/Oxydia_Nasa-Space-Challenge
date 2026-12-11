@@ -1,0 +1,61 @@
+{
+  "_note": "Sites d'intérêt. coord = 'officiel' : coordonnées publiées ; 'approx' : centre de zone approximatif. tiles = cases CTX Murray Lab V01 (4°x4°, nommées par le coin inférieur gauche, longitudes -180..180).",
+  "sites": [
+    {
+      "id": "jezero", "name": "Jezero", "priority": 1,
+      "lon": 77.4508, "lat": 18.4447, "coord": "officiel",
+      "mission": "Perseverance (NASA, 2021)",
+      "why": "Delta d'un ancien lac ; échantillons destinés au retour sur Terre.",
+      "tiles": ["E076_N16"]
+    },
+    {
+      "id": "gale", "name": "Gale / Mont Sharp", "priority": 1,
+      "lon": 137.8, "lat": -5.4, "coord": "approx",
+      "mission": "Curiosity (NASA, 2012) — atterrissage à 4,5895°S 137,4417°E",
+      "why": "Couches sédimentaires du Mont Sharp et réseaux de « boxwork ».",
+      "tiles": ["E136_N-08"]
+    },
+    {
+      "id": "melas", "name": "Melas Chasma", "priority": 1,
+      "lon": -75.0, "lat": -10.0, "coord": "approx",
+      "mission": "Zone d'exploration humaine proposée",
+      "why": "Cœur de Valles Marineris : canyon profond, dépôts stratifiés.",
+      "tiles": ["E-080_N-12", "E-076_N-12", "E-072_N-12"]
+    },
+    {
+      "id": "deuteronilus", "name": "Deuteronilus Mensae", "priority": 2,
+      "lon": 22.0, "lat": 44.0, "coord": "approx",
+      "mission": "Zone d'exploration humaine proposée",
+      "why": "Glace d'eau proche de la surface (ressource pour un équipage).",
+      "tiles": ["E020_N44"]
+    },
+    {
+      "id": "mawrth", "name": "Mawrth Vallis", "priority": 2,
+      "lon": -17.95, "lat": 22.16, "coord": "officiel",
+      "mission": "Candidat ExoMars (site proposé 22,16°N 342,05°E)",
+      "why": "Une des plus grandes expositions d'argiles de Mars.",
+      "tiles": ["E-020_N20"]
+    },
+    {
+      "id": "oxia", "name": "Oxia Planum", "priority": 2,
+      "lon": -24.632, "lat": 18.275, "coord": "officiel",
+      "mission": "Rosalind Franklin (ESA ExoMars)",
+      "why": "Argiles anciennes, site retenu pour le rover européen.",
+      "tiles": ["E-028_N16", "E-024_N16"]
+    },
+    {
+      "id": "eberswalde", "name": "Eberswalde / Holden", "priority": 2,
+      "lon": -34.0, "lat": -25.0, "coord": "approx",
+      "mission": "Candidats pour Curiosity",
+      "why": "Deltas fossiles parmi les mieux conservés de Mars.",
+      "tiles": ["E-036_N-28", "E-036_N-24"]
+    },
+    {
+      "id": "nili", "name": "NE Syrtis / Nili Fossae", "priority": 2,
+      "lon": 76.0, "lat": 20.0, "coord": "approx",
+      "mission": "Candidats Mars 2020 (NE Syrtis, voisin de Jezero)",
+      "why": "Roches très anciennes, minéraux formés en présence d'eau.",
+      "tiles": ["E072_N16", "E072_N20", "E076_N20", "E076_N16"]
+    }
+  ]
+}

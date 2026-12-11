@@ -1,0 +1,796 @@
+{
+ "zones": {
+  "jezero": {
+   "name": "Jezero",
+   "bounds": [
+    77.160465,
+    18.211027,
+    77.698975,
+    18.721194
+   ],
+   "grossier": false,
+   "vertical_ref": "areoid",
+   "best": {
+    "kind": "HiRISE",
+    "res_m": 1,
+    "detail": null
+   },
+   "sources": [
+    {
+     "kind": "CTX",
+     "res_m": 20,
+     "file": "JEZ_ctx_B_soc_008_DTM_MOLAtopography_DeltaGeoid_20m_Eqc_latTs0_lon0.tif",
+     "url": "https://planetarymaps.usgs.gov/mosaic/mars2020_trn/CTX/JEZ_ctx_B_soc_008_DTM_MOLAtopography_DeltaGeoid_20m_Eqc_latTs0_lon0.tif",
+     "credit": "NASA/JPL/MSSS, USGS Astrogeology — Fergason et al. 2020, Mars 2020 TRN CTX DTM mosaic",
+     "doi": "10.5066/P906QQT8",
+     "bounds": [
+      77.16046545922367,
+      18.211027390963398,
+      77.6989751662947,
+      18.721194481872804
+     ],
+     "maxzoom": 13,
+     "label": "CTX 20 m"
+    },
+    {
+     "kind": "HiRISE",
+     "res_m": 1,
+     "file": "JEZ_hirise_soc_006_DTM_MOLAtopography_DeltaGeoid_1m_Eqc_latTs0_lon0_blend40.tif",
+     "url": "https://planetarymaps.usgs.gov/mosaic/mars2020_trn/HiRISE/JEZ_hirise_soc_006_DTM_MOLAtopography_DeltaGeoid_1m_Eqc_latTs0_lon0_blend40.tif",
+     "credit": "NASA/JPL/UArizona, USGS Astrogeology — Fergason et al. 2020, Mars 2020 TRN HiRISE DTM mosaic",
+     "doi": "10.5066/P9REJ9JN",
+     "bounds": [
+      77.22293307697143,
+      18.30679944968657,
+      77.58396402093508,
+      18.669315006877746
+     ],
+     "maxzoom": 16,
+     "label": "HiRISE 1 m"
+    }
+   ],
+   "done": true,
+   "dem": {
+    "minzoom": 8,
+    "maxzoom": 16,
+    "count": 4171,
+    "per_zoom": {
+     "8": 4,
+     "9": 9,
+     "10": 2,
+     "11": 9,
+     "12": 36,
+     "13": 144,
+     "14": 191,
+     "15": 754,
+     "16": 3022
+    }
+   },
+   "hillshade": {
+    "dir": "tiles3d/hillshade_jezero",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 16,
+    "count": 6577,
+    "bounds": [
+     77.16046545922367,
+     18.211027390963398,
+     77.6989751662947,
+     18.721194481872804
+    ]
+   },
+   "slope": {
+    "dir": "tiles3d/slope_jezero",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 16,
+    "count": 6590,
+    "bounds": [
+     77.16046545922367,
+     18.211027390963398,
+     77.6989751662947,
+     18.721194481872804
+    ]
+   },
+   "contours": {
+    "file": "data/contours/jezero.geojson",
+    "size_mb": 9.97,
+    "intervals": {
+     "HiRISE": {
+      "interval_m": 10,
+      "lines": 18883
+     },
+     "CTX": {
+      "interval_m": 50,
+      "lines": 470
+     }
+    }
+   },
+   "built": "2026-11-15 02:26"
+  },
+  "gale": {
+   "name": "Gale / Mont Sharp",
+   "bounds": [
+    137.124167,
+    -5.098652,
+    137.680559,
+    -4.129605
+   ],
+   "grossier": false,
+   "vertical_ref": "areoid",
+   "best": {
+    "kind": "HiRISE",
+    "res_m": 1,
+    "detail": "HRSC+CTX+HiRISE fusionnés (grille 1 m)"
+   },
+   "sources": [
+    {
+     "kind": "HiRISE",
+     "res_m": 1,
+     "file": "MSL_Gale_DEM_Mosaic_1m_v3.tif",
+     "url": "https://planetarymaps.usgs.gov/mosaic/Mars/MSL/MSL_Gale_DEM_Mosaic_1m_v3.tif",
+     "credit": "NASA/JPL/UArizona/MSSS, ESA/DLR/FU Berlin (HRSC), USGS Astrogeology — MSL Gale merged DEM mosaic v3 (HRSC + CTX + HiRISE)",
+     "doi": null,
+     "bounds": [
+      137.12416650612477,
+      -5.098652339315738,
+      137.68055905434542,
+      -4.1296047962656
+     ],
+     "maxzoom": 16,
+     "label": "HiRISE 1 m"
+    }
+   ],
+   "done": true,
+   "dem": {
+    "minzoom": 8,
+    "maxzoom": 16,
+    "count": 19566,
+    "per_zoom": {
+     "8": 4,
+     "9": 9,
+     "10": 4,
+     "11": 14,
+     "12": 57,
+     "13": 229,
+     "14": 916,
+     "15": 3662,
+     "16": 14671
+    }
+   },
+   "hillshade": {
+    "dir": "tiles3d/hillshade_gale",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 16,
+    "count": 20140,
+    "bounds": [
+     137.12416650612477,
+     -5.098652339315738,
+     137.68055905434542,
+     -4.1296047962656
+    ]
+   },
+   "slope": {
+    "dir": "tiles3d/slope_gale",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 16,
+    "count": 24488,
+    "bounds": [
+     137.12416650612477,
+     -5.098652339315738,
+     137.68055905434542,
+     -4.1296047962656
+    ]
+   },
+   "contours": {
+    "file": "data/contours/gale.geojson",
+    "size_mb": 8.4,
+    "intervals": {
+     "HiRISE": {
+      "interval_m": 50,
+      "lines": 10497
+     }
+    }
+   },
+   "built": "2026-11-15 02:31"
+  },
+  "melas": {
+   "name": "Melas Chasma",
+   "bounds": [
+    -80.001181,
+    -12.003047,
+    -67.999433,
+    -7.997965
+   ],
+   "grossier": true,
+   "vertical_ref": "areoid",
+   "best": {
+    "kind": "global",
+    "res_m": 200,
+    "detail": null
+   },
+   "sources": [
+    {
+     "kind": "global",
+     "res_m": 200,
+     "file": "Mars_HRSC_MOLA_BlendDEM_Global_200mp_v2_decoupe_melas.tif",
+     "url": "https://planetarymaps.usgs.gov/mosaic/Mars/HRSC_MOLA_Blend/Mars_HRSC_MOLA_BlendDEM_Global_200mp_v2.tif",
+     "credit": "ESA/DLR/FU Berlin (HRSC), NASA/JPL/GSFC (MOLA), USGS Astrogeology — HRSC/MOLA blend 200 m v2",
+     "doi": null,
+     "bounds": [
+      -80.00118094229268,
+      -12.003046831108076,
+      -67.99943314770265,
+      -7.997965405137208
+     ],
+     "maxzoom": 9,
+     "label": "HRSC/MOLA 200 m (relief grossier)"
+    }
+   ],
+   "done": true,
+   "dem": {
+    "minzoom": 8,
+    "maxzoom": 9,
+    "count": 204,
+    "per_zoom": {
+     "8": 44,
+     "9": 160
+    }
+   },
+   "hillshade": {
+    "dir": "tiles3d/hillshade_melas",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 9,
+    "count": 162,
+    "bounds": [
+     -80.00118094229268,
+     -12.003046831108076,
+     -67.99943314770265,
+     -7.997965405137208
+    ]
+   },
+   "slope": {
+    "dir": "tiles3d/slope_melas",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 9,
+    "count": 192,
+    "bounds": [
+     -80.00118094229268,
+     -12.003046831108076,
+     -67.99943314770265,
+     -7.997965405137208
+    ]
+   },
+   "contours": {
+    "file": "data/contours/melas.geojson",
+    "size_mb": 3.47,
+    "intervals": {
+     "global": {
+      "interval_m": 100,
+      "lines": 7600
+     }
+    }
+   },
+   "built": "2026-11-15 02:32"
+  },
+  "deuteronilus": {
+   "name": "Deuteronilus Mensae",
+   "bounds": [
+    19.997638,
+    43.997237,
+    24.00272,
+    48.002318
+   ],
+   "grossier": true,
+   "vertical_ref": "areoid",
+   "best": {
+    "kind": "global",
+    "res_m": 200,
+    "detail": null
+   },
+   "sources": [
+    {
+     "kind": "global",
+     "res_m": 200,
+     "file": "Mars_HRSC_MOLA_BlendDEM_Global_200mp_v2_decoupe_deuteronilus.tif",
+     "url": "https://planetarymaps.usgs.gov/mosaic/Mars/HRSC_MOLA_Blend/Mars_HRSC_MOLA_BlendDEM_Global_200mp_v2.tif",
+     "credit": "ESA/DLR/FU Berlin (HRSC), NASA/JPL/GSFC (MOLA), USGS Astrogeology — HRSC/MOLA blend 200 m v2",
+     "doi": null,
+     "bounds": [
+      19.997638115414645,
+      43.99723659504061,
+      24.002719541385513,
+      48.002318021011476
+     ],
+     "maxzoom": 9,
+     "label": "HRSC/MOLA 200 m (relief grossier)"
+    }
+   ],
+   "done": true,
+   "dem": {
+    "minzoom": 8,
+    "maxzoom": 9,
+    "count": 126,
+    "per_zoom": {
+     "8": 30,
+     "9": 96
+    }
+   },
+   "hillshade": {
+    "dir": "tiles3d/hillshade_deuteronilus",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 9,
+    "count": 94,
+    "bounds": [
+     19.997638115414645,
+     43.99723659504061,
+     24.002719541385513,
+     48.002318021011476
+    ]
+   },
+   "slope": {
+    "dir": "tiles3d/slope_deuteronilus",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 9,
+    "count": 110,
+    "bounds": [
+     19.997638115414645,
+     43.99723659504061,
+     24.002719541385513,
+     48.002318021011476
+    ]
+   },
+   "contours": {
+    "file": "data/contours/deuteronilus.geojson",
+    "size_mb": 0.65,
+    "intervals": {
+     "global": {
+      "interval_m": 100,
+      "lines": 1833
+     }
+    }
+   },
+   "built": "2026-11-15 02:32"
+  },
+  "mawrth": {
+   "name": "Mawrth Vallis",
+   "bounds": [
+    -18.396184,
+    21.554104,
+    -17.938968,
+    22.201834
+   ],
+   "grossier": false,
+   "vertical_ref": "areoid",
+   "best": {
+    "kind": "HiRISE",
+    "res_m": 1,
+    "detail": null
+   },
+   "sources": [
+    {
+     "kind": "CTX",
+     "res_m": 18,
+     "file": "j10_048806_2021_xn_22n018w_j08_047738_2021_xn_22n018w_tied-dem.tif",
+     "url": "https://asc-pds-individual-investigations.s3.amazonaws.com/mars_mro_hirise_explorationzones_day_2023/data/j10_048806_2021_xn_22n018w_j08_047738_2021_xn_22n018w_tied-dem.tif",
+     "credit": "NASA/JPL/UArizona (HiRISE), NASA/JPL/MSSS (CTX) — Day, Kim, Sullivan, Goudge & Paige 2023, UCLA GALE Lab, PDS",
+     "doi": "10.17189/ervc-mr85",
+     "bounds": [
+      -18.396183895108805,
+      21.554197161501147,
+      -17.938827237324666,
+      22.20183408751363
+     ],
+     "maxzoom": 13,
+     "label": "CTX 18 m",
+     "nettoyage": {
+      "morceaux": 41,
+      "ilots": 40,
+      "ilots_retires": 36,
+      "pixels_retires": 361,
+      "part_retiree_pct": 0.015,
+      "seuil_m": 100.0,
+      "ecart_median_principal_m": 2.8
+     }
+    },
+    {
+     "kind": "HiRISE",
+     "res_m": 1,
+     "file": "esp_048806_2020_esp_047738_2020_tied-dem.tif",
+     "url": "https://asc-pds-individual-investigations.s3.amazonaws.com/mars_mro_hirise_explorationzones_day_2023/data/esp_048806_2020_esp_047738_2020_tied-dem.tif",
+     "credit": "NASA/JPL/UArizona (HiRISE), NASA/JPL/MSSS (CTX) — Day, Kim, Sullivan, Goudge & Paige 2023, UCLA GALE Lab, PDS",
+     "doi": "10.17189/ervc-mr85",
+     "bounds": [
+      -18.229097233346163,
+      21.864168951037975,
+      -18.116702198900587,
+      22.039091797749823
+     ],
+     "maxzoom": 16,
+     "label": "HiRISE 1 m",
+     "nettoyage": {
+      "morceaux": 4,
+      "ilots": 3,
+      "ilots_retires": 0,
+      "pixels_retires": 0,
+      "part_retiree_pct": 0.0,
+      "seuil_m": 100.0,
+      "ecart_median_principal_m": -3.2
+     }
+    }
+   ],
+   "done": true,
+   "dem": {
+    "minzoom": 8,
+    "maxzoom": 16,
+    "count": 909,
+    "per_zoom": {
+     "8": 4,
+     "9": 12,
+     "10": 2,
+     "11": 7,
+     "12": 33,
+     "13": 133,
+     "14": 33,
+     "15": 138,
+     "16": 547
+    }
+   },
+   "hillshade": {
+    "dir": "tiles3d/hillshade_mawrth",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 16,
+    "count": 1260,
+    "bounds": [
+     -18.396183895108805,
+     21.554197161501147,
+     -17.938827237324666,
+     22.20183408751363
+    ]
+   },
+   "slope": {
+    "dir": "tiles3d/slope_mawrth",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 16,
+    "count": 1309,
+    "bounds": [
+     -18.396183895108805,
+     21.554197161501147,
+     -17.938827237324666,
+     22.20183408751363
+    ]
+   },
+   "contours": {
+    "file": "data/contours/mawrth.geojson",
+    "size_mb": 3.46,
+    "intervals": {
+     "HiRISE": {
+      "interval_m": 10,
+      "lines": 8466
+     },
+     "CTX": {
+      "interval_m": 50,
+      "lines": 2520
+     }
+    }
+   },
+   "built": "2026-11-15 08:12"
+  },
+  "oxia": {
+   "name": "Oxia Planum",
+   "bounds": [
+    -25.046828,
+    17.627032,
+    -24.385208,
+    19.003269
+   ],
+   "grossier": false,
+   "vertical_ref": "areoid",
+   "best": {
+    "kind": "HiRISE",
+    "res_m": 1,
+    "detail": null
+   },
+   "sources": [
+    {
+     "kind": "CTX",
+     "res_m": 18,
+     "file": "j11_049215_1984_xn_18n024w_k12_058169_1985_xn_18n024w_tied-dem.tif",
+     "url": "https://asc-pds-individual-investigations.s3.amazonaws.com/mars_mro_hirise_explorationzones_day_2023/data/j11_049215_1984_xn_18n024w_k12_058169_1985_xn_18n024w_tied-dem.tif",
+     "credit": "NASA/JPL/UArizona (HiRISE), NASA/JPL/MSSS (CTX) — Day, Kim, Sullivan, Goudge & Paige 2023, UCLA GALE Lab, PDS",
+     "doi": "10.17189/ervc-mr85",
+     "bounds": [
+      -25.046828405531684,
+      17.627034024939395,
+      -24.38507105309936,
+      19.003268630044136
+     ],
+     "maxzoom": 13,
+     "label": "CTX 18 m",
+     "nettoyage": {
+      "morceaux": 252,
+      "ilots": 251,
+      "ilots_retires": 140,
+      "pixels_retires": 1718,
+      "part_retiree_pct": 0.025,
+      "seuil_m": 100.0,
+      "ecart_median_principal_m": -1.3
+     }
+    },
+    {
+     "kind": "HiRISE",
+     "res_m": 1,
+     "file": "esp_049215_1985_esp_058169_1985_tied-dem.tif",
+     "url": "https://asc-pds-individual-investigations.s3.amazonaws.com/mars_mro_hirise_explorationzones_day_2023/data/esp_049215_1985_esp_058169_1985_tied-dem.tif",
+     "credit": "NASA/JPL/UArizona (HiRISE), NASA/JPL/MSSS (CTX) — Day, Kim, Sullivan, Goudge & Paige 2023, UCLA GALE Lab, PDS",
+     "doi": "10.17189/ervc-mr85",
+     "bounds": [
+      -24.795801931253756,
+      18.350971535819482,
+      -24.672855570702637,
+      18.59855125480038
+     ],
+     "maxzoom": 16,
+     "label": "HiRISE 1 m",
+     "nettoyage": {
+      "morceaux": 1496,
+      "ilots": 1495,
+      "ilots_retires": 0,
+      "pixels_retires": 0,
+      "part_retiree_pct": 0.0,
+      "seuil_m": 100.0,
+      "ecart_median_principal_m": -4.4
+     }
+    }
+   ],
+   "done": true,
+   "dem": {
+    "minzoom": 8,
+    "maxzoom": 16,
+    "count": 1513,
+    "per_zoom": {
+     "8": 9,
+     "9": 20,
+     "10": 5,
+     "11": 23,
+     "12": 91,
+     "13": 366,
+     "14": 48,
+     "15": 190,
+     "16": 761
+    }
+   },
+   "hillshade": {
+    "dir": "tiles3d/hillshade_oxia",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 16,
+    "count": 2160,
+    "bounds": [
+     -25.046828405531684,
+     17.627034024939395,
+     -24.38507105309936,
+     19.003268630044136
+    ]
+   },
+   "slope": {
+    "dir": "tiles3d/slope_oxia",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 16,
+    "count": 2332,
+    "bounds": [
+     -25.046828405531684,
+     17.627034024939395,
+     -24.38507105309936,
+     19.003268630044136
+    ]
+   },
+   "contours": {
+    "file": "data/contours/oxia.geojson",
+    "size_mb": 6.9,
+    "intervals": {
+     "HiRISE": {
+      "interval_m": 20,
+      "lines": 20158
+     },
+     "CTX": {
+      "interval_m": 50,
+      "lines": 6205
+     }
+    }
+   },
+   "built": "2026-11-15 08:11"
+  },
+  "eberswalde": {
+   "name": "Eberswalde / Holden",
+   "bounds": [
+    -36.002645,
+    -28.003128,
+    -31.997564,
+    -19.999713
+   ],
+   "grossier": true,
+   "vertical_ref": "areoid",
+   "best": {
+    "kind": "global",
+    "res_m": 200,
+    "detail": null
+   },
+   "sources": [
+    {
+     "kind": "global",
+     "res_m": 200,
+     "file": "Mars_HRSC_MOLA_BlendDEM_Global_200mp_v2_decoupe_eberswalde.tif",
+     "url": "https://planetarymaps.usgs.gov/mosaic/Mars/HRSC_MOLA_Blend/Mars_HRSC_MOLA_BlendDEM_Global_200mp_v2.tif",
+     "credit": "ESA/DLR/FU Berlin (HRSC), NASA/JPL/GSFC (MOLA), USGS Astrogeology — HRSC/MOLA blend 200 m v2",
+     "doi": null,
+     "bounds": [
+      -36.00264531073404,
+      -28.00312781000769,
+      -31.99756388476317,
+      -19.99971319972724
+     ],
+     "maxzoom": 9,
+     "label": "HRSC/MOLA 200 m (relief grossier)"
+    }
+   ],
+   "done": true,
+   "dem": {
+    "minzoom": 8,
+    "maxzoom": 9,
+    "count": 152,
+    "per_zoom": {
+     "8": 32,
+     "9": 120
+    }
+   },
+   "hillshade": {
+    "dir": "tiles3d/hillshade_eberswalde",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 9,
+    "count": 119,
+    "bounds": [
+     -36.00264531073404,
+     -28.00312781000769,
+     -31.99756388476317,
+     -19.99971319972724
+    ]
+   },
+   "slope": {
+    "dir": "tiles3d/slope_eberswalde",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 9,
+    "count": 139,
+    "bounds": [
+     -36.00264531073404,
+     -28.00312781000769,
+     -31.99756388476317,
+     -19.99971319972724
+    ]
+   },
+   "contours": {
+    "file": "data/contours/eberswalde.geojson",
+    "size_mb": 2.11,
+    "intervals": {
+     "global": {
+      "interval_m": 100,
+      "lines": 5443
+     }
+    }
+   },
+   "built": "2026-11-15 02:35"
+  },
+  "nili": {
+   "name": "NE Syrtis / Nili Fossae",
+   "bounds": [
+    75.22118,
+    19.970764,
+    75.885634,
+    21.343964
+   ],
+   "grossier": false,
+   "vertical_ref": "areoid",
+   "best": {
+    "kind": "CTX",
+    "res_m": 18,
+    "detail": null
+   },
+   "sources": [
+    {
+     "kind": "CTX",
+     "res_m": 18,
+     "file": "d08_030302_2009_xn_20n284w_d07_030091_2009_xn_20n284w_tied-dem.tif",
+     "url": "https://asc-pds-individual-investigations.s3.amazonaws.com/mars_mro_hirise_explorationzones_day_2023/data/d08_030302_2009_xn_20n284w_d07_030091_2009_xn_20n284w_tied-dem.tif",
+     "credit": "NASA/JPL/UArizona (HiRISE), NASA/JPL/MSSS (CTX) — Day, Kim, Sullivan, Goudge & Paige 2023, UCLA GALE Lab, PDS",
+     "doi": "10.17189/ervc-mr85",
+     "bounds": [
+      75.22117967208418,
+      19.970685090601084,
+      75.88554052140503,
+      21.343963830478472
+     ],
+     "maxzoom": 13,
+     "label": "CTX 18 m",
+     "nettoyage": {
+      "morceaux": 8713,
+      "ilots": 8712,
+      "ilots_retires": 4349,
+      "pixels_retires": 77683,
+      "part_retiree_pct": 1.55,
+      "seuil_m": 100.0,
+      "ecart_median_principal_m": -6.5
+     }
+    }
+   ],
+   "done": true,
+   "dem": {
+    "minzoom": 8,
+    "maxzoom": 13,
+    "count": 419,
+    "per_zoom": {
+     "8": 4,
+     "9": 12,
+     "10": 7,
+     "11": 18,
+     "12": 75,
+     "13": 303
+    }
+   },
+   "hillshade": {
+    "dir": "tiles3d/hillshade_nili",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 13,
+    "count": 590,
+    "bounds": [
+     75.22117967208418,
+     19.970685090601084,
+     75.88554052140503,
+     21.343963830478472
+    ]
+   },
+   "slope": {
+    "dir": "tiles3d/slope_nili",
+    "ext": "webp",
+    "minzoom": 8,
+    "maxzoom": 13,
+    "count": 835,
+    "bounds": [
+     75.22117967208418,
+     19.970685090601084,
+     75.88554052140503,
+     21.343963830478472
+    ]
+   },
+   "contours": {
+    "file": "data/contours/nili.geojson",
+    "size_mb": 4.34,
+    "intervals": {
+     "CTX": {
+      "interval_m": 250,
+      "lines": 22412
+     }
+    }
+   },
+   "built": "2026-11-15 08:12"
+  }
+ },
+ "global": {
+  "maxzoom": 7,
+  "source": "Mars_HRSC_MOLA_BlendDEM_Global_200mp_v2.tif",
+  "res_m": 200.0,
+  "vertical_ref": "areoid",
+  "credit": "ESA/DLR/FU Berlin (HRSC), NASA/JPL/GSFC (MOLA), USGS Astrogeology"
+ }
+}

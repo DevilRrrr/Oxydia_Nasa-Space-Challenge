@@ -1,0 +1,72 @@
+{
+ "version": "2026-12-11",
+ "base": "https://github.com/DevilRrrr/Oxydia_Nasa-Space-Challenge/releases/download/mars-nav-v1.0.0/",
+ "fichiers": 2221408,
+ "octets": 15400492344,
+ "octets_extraits": 15373814773,
+ "parts": [
+  {
+   "nom": "MarsNav-donnees-01.tar.gz",
+   "octets": 1670179895,
+   "sha256": "e34f8a06f38c30127dae5784723e130fd0415957bc8e51607414a4cfa0f513c1",
+   "fichiers": 266985,
+   "octets_extraits": 1695201789
+  },
+  {
+   "nom": "MarsNav-donnees-02.tar.gz",
+   "octets": 1690593381,
+   "sha256": "7fcca40ff5930e941348cd01f833d0a2c1658033a8bd284e917bbac206800783",
+   "fichiers": 284911,
+   "octets_extraits": 1681434378
+  },
+  {
+   "nom": "MarsNav-donnees-03.tar.gz",
+   "octets": 1688925973,
+   "sha256": "d180b8838d87a7a07d01188609d7bb95bf061e35026edb147efdb4988c05d768",
+   "fichiers": 287498,
+   "octets_extraits": 1679724456
+  },
+  {
+   "nom": "MarsNav-donnees-04.tar.gz",
+   "octets": 1657866405,
+   "sha256": "afedab15461ca0a481354f1145f486530108dc5f7cfba095f25592894b50af17",
+   "fichiers": 327852,
+   "octets_extraits": 1648407240
+  },
+  {
+   "nom": "MarsNav-donnees-05.tar.gz",
+   "octets": 1653477382,
+   "sha256": "3f24c519e9f1b7ae40514d2783657b835a7e8fb76dfc2f540ee8d0b7c56e8700",
+   "fichiers": 333922,
+   "octets_extraits": 1643857160
+  },
+  {
+   "nom": "MarsNav-donnees-06.tar.gz",
+   "octets": 1701004131,
+   "sha256": "7d474e668830d2656ce3f54b99be152907ccf126bc2966914f7d1cea7c34a9f5",
+   "fichiers": 270058,
+   "octets_extraits": 1692408364
+  },
+  {
+   "nom": "MarsNav-donnees-07.tar.gz",
+   "octets": 1739901428,
+   "sha256": "20cc49a99bd3ee18b5cd636f6f1e8a1aa54e949188305c760837a71f192bc0ec",
+   "fichiers": 218805,
+   "octets_extraits": 1732219010
+  },
+  {
+   "nom": "MarsNav-donnees-08.tar.gz",
+   "octets": 1804183273,
+   "sha256": "43b3c944adbf38cf73345b1fb21acc15b1ab6cdbf46a938536c803472fe4adba",
+   "fichiers": 126093,
+   "octets_extraits": 1803167860
+  },
+  {
+   "nom": "MarsNav-donnees-09.tar.gz",
+   "octets": 1794360476,
+   "sha256": "c9a258dadb611c083a70cdb41274b3c5c814663ecea73f3a6c27489fbb1261cf",
+   "fichiers": 105284,
+   "octets_extraits": 1797394516
+  }
+ ]
+}

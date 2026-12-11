@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mars Nav — 2D</title>
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="lib/ui.css">
+</head>
+<body>
+<div id="map"></div>
+<div id="cross"></div>
+<header id="top" class="glass">
+  <span class="logo"></span>
+  <div class="ttl"><b>Mars Nav</b><span id="info">Chargement…</span></div>
+  <nav class="seg" aria-label="Vue"><a class="on" href="nav2d.html" title="Plan 2D">2D</a><a href="index3d.html" title="Relief 3D">3D</a></nav>
+</header>
+<aside id="sites" class="glass">
+  <button class="phead" data-toggle="#sites"><i data-icon="pin"></i>Destinations<i data-icon="chevron"></i></button>
+  <div id="sitelist"></div>
+</aside>
+<div id="banner">Hors zone de navigation : consultation seulement</div>
+<div id="rail">
+  <button id="blayers" class="fab" data-toggle="#layers" title="Couches" aria-label="Couches"><i data-icon="layers"></i></button>
+  <button id="bhome" class="fab sep" title="Centrer habitat" aria-label="Centrer habitat"><i data-icon="home"></i></button>
+  <button id="bplanet" class="fab" title="Vue planète" aria-label="Vue planète"><i data-icon="planet"></i></button>
+</div>
+<section id="layers" class="glass">
+  <h4>Relief</h4>
+  <label class="sw"><input type="checkbox" id="lhill" checked><span>Ombrage</span></label>
+  <label class="sw"><input type="checkbox" id="lcont"><span>Courbes de niveau</span></label>
+  <label class="sw"><input type="checkbox" id="lrslope"><span>Pentes</span></label>
+  <label class="sw"><input type="checkbox" id="lslope" checked><span>Pentes dangereuses</span></label>
+  <h4>Navigation</h4>
+  <label class="sw"><input type="checkbox" id="lroute" checked><span>Itinéraire</span></label>
+  <label class="sw"><input type="checkbox" id="lhaz" checked><span>Zones à éviter</span></label>
+  <label class="sw"><input type="checkbox" id="lzone" checked><span>Zone de navigation</span></label>
+  <label class="sw" title="Image CTX dont la position sur le relief n'a pas pu être mesurée"><input type="checkbox" id="lctxnv" checked><span>Image non vérifiée</span></label>
+</section>
+<section id="telemetry" class="glass nodata" aria-live="off">
+  <div class="row">
+    <div><div class="k">Altitude</div><div class="v num" id="t_alt">—</div></div>
+    <div id="t_slopebox"><div class="k">Pente</div><div class="v num"><span id="t_slope">—</span><span id="t_dir"><i data-icon="arrow"></i><span id="t_dirtxt"></span></span></div></div>
+  </div>
+  <div id="gauge" title="Pente : vert moins de 15°, jaune 15 à 20°, orange 20 à 25°, rouge plus de 25°"><i></i></div>
+  <div class="meta"><span class="chip" id="t_src">relief</span><span id="t_base"></span><span id="t_mode" class="tag"></span></div>
+  <span id="coords" class="num"></span>
+</section>
+<div id="legend" class="glass"><span style="--c:#ffe600">15 à 20°</span><span style="--c:#ff8c00">20 à 25°</span><span style="--c:#e60000">plus de 25°</span></div>
+<div id="scale" class="glass"><span id="scaletxt" class="num"></span><div id="scalebar"></div></div>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/relief.js"></script>
+<script src="lib/tileguard.js"></script>
+<script src="lib/ui.js"></script>
+<script src="lib/route.js"></script>
+<script src="lib/obs.js"></script>
+<script>
+(async () => {
+  UI.init();                                   // icônes, volets, légende (lib/ui.js)
+  const get = (u) => fetch(u, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const M2 = await get("data/meta2d.json") || {}, M3 = await get("data/meta3d.json") || {};
+  const SITES = ((await get("data/sites.json")) || { sites: [] }).sites;
+  const SM = await get("data/sites_meta.json") || { done: [] };
+  const RL = window.Relief ? await Relief.load() : null;      // reliefs détaillés (build_relief.sh)
+  // Emprise d'une case CTX « E076_N16 » (coin inférieur gauche, 4°x4°)
+  const tileBox = (t) => { const [, lo, la] = t.match(/E(-?\d+)_N(-?\d+)/).map(Number); return [lo, la, lo + 4, la + 4]; };
+  const siteBox = (s) => s.tiles.map(tileBox).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
+  const siteReady = (s) => s.tiles.every(t => SM.done.includes(t));
+  const hasLocal = !!M3.img && !!M3.bounds;
+  const M = (hasLocal && await get("data/meta.json")) || { lon0: 77.4298, lat0: 18.4663 };
+
+  // Repère local (mètres, habitat = 0,0) <-> lon/lat martiennes
+  const RM = 3396190, K = 6378137 / RM, D = 180 / Math.PI, cos0 = Math.cos(M.lat0 / D);
+  const toLL = (x, y) => [M.lon0 + x / (RM * cos0) * D, M.lat0 + y / RM * D];
+  const toXY = (lon, lat) => [(lon - M.lon0) / D * RM * cos0, (lat - M.lat0) / D * RM];
+  const convert = (c) => typeof c[0] === "number" ? toLL(c[0], c[1]) : c.map(convert);
+  const geo = (g) => (g && g.features.forEach(f => f.geometry.coordinates = convert(f.geometry.coordinates)), g);
+  const empty = { type: "FeatureCollection", features: [] };
+  const route = hasLocal ? geo(await get("data/route.geojson")) : null;
+  const haz = hasLocal ? geo(await get("data/hazards.geojson")) : null;
+  const target = route ? route.features[0].properties.target : null;
+
+  const tiles = (dir, meta, extra = {}) => Object.assign({ type: "raster", tileSize: 256,
+    tiles: [`${dir}/{z}/{x}/{y}.${meta.ext || "png"}`], minzoom: meta.minzoom, maxzoom: meta.maxzoom }, extra);
+  const sources = {}, layers = [{ id: "bg", type: "background", paint: { "background-color": "#0b0b0e" } }];
+
+  // Fond planète : couleur Viking de loin, THEMIS 100 m (gris, très détaillé) de près
+  if (M3.global) { sources.viking = tiles("tiles3d/global", M3.global); layers.push({ id: "viking", type: "raster", source: "viking" }); }
+  if (M2.themis) {
+    sources.themis = tiles("tiles2d/themis", M2.themis);
+    layers.push({ id: "themis", type: "raster", source: "themis",
+      paint: { "raster-opacity": M3.global ? ["interpolate", ["linear"], ["zoom"], 3, 0, 6, 1] : 1, "raster-fade-duration": 0 } });
+  }
+  if (M3.ctx) { sources.ctx = tiles("tiles3d/ctx", M3.ctx, { bounds: M3.region }); layers.push({ id: "ctx", type: "raster", source: "ctx" }); }
+  if (SM.ctx) { sources.ctxsites = tiles("tiles2d/ctx_sites", SM.ctx); layers.push({ id: "ctxsites", type: "raster", source: "ctxsites" }); }
+  const ctxRecale = (CR, sources, layers) => {     // CTX recalé sur le relief (ctx_recale.py), par zone
+    if (!CR) return;
+    for (const [id, c] of Object.entries(CR.zones)) {
+      sources["ctxr_" + id] = { type: "raster", tileSize: 256, tiles: [`${c.dir}/{z}/{x}/{y}.${c.ext}`],
+                                 minzoom: c.minzoom, maxzoom: c.maxzoom, bounds: c.bounds };
+      layers.push({ id: "ctxr_" + id, type: "raster", source: "ctxr_" + id, paint: { "raster-fade-duration": 0 } });
+    }
+  };
+  // Zones où le calage de l'image n'a pas pu être vérifié (hachures orange), ajoutées au-dessus du relief
+  const ctxNonVerifie = (CR, sources, layers) => {
+    if (!CR) return;
+    for (const [id, c] of Object.entries(CR.zones)) {
+      if (!c.non_verifie) continue;
+      sources["ctxnv_" + id] = { type: "geojson", data: c.non_verifie };
+      layers.push({ id: "ctxnv_" + id + "_l", type: "line", source: "ctxnv_" + id, minzoom: 10.5,     // contour discret, de près
+                    paint: { "line-color": "#ff8c00", "line-width": 1.2, "line-opacity": 0.75, "line-dasharray": [2, 3] } });
+    }
+  };
+  const CR = await get("data/ctx_recale.json");
+  ctxRecale(CR, sources, layers);
+  // Relief des zones détaillées : ombrage, pentes, courbes de niveau (visibles seulement là où ils existent)
+  if (RL) { const st = Relief.style(RL, { hillshade: true }); Object.assign(sources, st.sources); layers.push(...st.layers); }
+  ctxNonVerifie(CR, sources, layers);
+  // Contours des zones CTX : plein = détail disponible, pointillé = pas encore construit
+  sources.siteboxes = { type: "geojson", data: { type: "FeatureCollection", features: SITES.flatMap(s => s.tiles.map(t => {
+    const [w, so, e, n] = tileBox(t);
+    return { type: "Feature", properties: { done: SM.done.includes(t) },
+             geometry: { type: "Polygon", coordinates: [[[w, so], [e, so], [e, n], [w, n], [w, so]]] } }; })) } };
+  layers.push({ id: "siteboxes", type: "line", source: "siteboxes", minzoom: 3,
+    paint: { "line-color": ["case", ["get", "done"], "#00e5ff", "#9a9a9a"], "line-width": 1.5,
+             "line-dasharray": ["case", ["get", "done"], ["literal", [1, 0]], ["literal", [3, 2]]] } });
+  if (hasLocal) {
+    sources.img = tiles("tiles3d/img", M3.img, { bounds: M3.bounds });
+    sources.slope = tiles("tiles3d/slope", M3.slope, { bounds: M3.bounds });
+    layers.push({ id: "img", type: "raster", source: "img" }, { id: "slope", type: "raster", source: "slope" });
+    const [w, s, e, n] = M3.bounds;
+    sources.zone = { type: "geojson", data: { type: "Feature", geometry: { type: "Polygon",
+      coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] } } };
+    layers.push({ id: "zone", type: "line", source: "zone", paint: { "line-color": "#3ddc84", "line-width": 3, "line-dasharray": [2, 1] } });
+  }
+  sources.haz = { type: "geojson", data: haz || empty };
+  sources.route = { type: "geojson", data: route || empty };
+  sources.pois = { type: "geojson", data: { type: "FeatureCollection", features: hasLocal ? [
+    { type: "Feature", properties: { kind: "habitat" }, geometry: { type: "Point", coordinates: toLL(0, 0) } },
+    ...(target ? [{ type: "Feature", properties: { kind: "cible" }, geometry: { type: "Point", coordinates: toLL(...target) } }] : [])] : [] } };
+  layers.push(
+    { id: "haz-fill", type: "fill", source: "haz", filter: ["==", "$type", "Polygon"], paint: { "fill-color": "#ff3b30", "fill-opacity": 0.3 } },
+    { id: "haz-line", type: "line", source: "haz", filter: ["==", "$type", "Polygon"], paint: { "line-color": "#ff3b30", "line-width": 2 } },
+    { id: "haz-pt", type: "circle", source: "haz", filter: ["==", "$type", "Point"],
+      paint: { "circle-color": "#ff3b30", "circle-opacity": 0.4, "circle-radius": 8, "circle-stroke-color": "#ff3b30", "circle-stroke-width": 2 } },
+    { id: "route", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#00e5ff", "line-width": 5 } },
+    { id: "pois", type: "circle", source: "pois",
+      paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 5, 14, 9, 18, 13],
+               "circle-color": ["match", ["get", "kind"], "habitat", "#2e86ff", "#ffb347"],
+               "circle-stroke-color": "#fff", "circle-stroke-width": 3 } });
+
+  if (window.TileGuard) TileGuard.apply(await TileGuard.load(), sources);   // pas de requête pour une tuile absente
+
+  const map = new maplibregl.Map({ container: "map", style: { version: 8, sources, layers },
+    center: toLL(0, 0), zoom: hasLocal ? 13 : 2, maxPitch: 0, renderWorldCopies: false, attributionControl: false });
+  if (window.TileGuard) TileGuard.quiet(map);
+  map.addControl(new maplibregl.NavigationControl({ showCompass: true }), "bottom-right");
+  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "THEMIS : NASA/JPL/ASU · CTX : NASA/JPL/MSSS/The Murray Lab (recalé sur le relief) · Viking, HiRISE : NASA/JPL/USGS/UArizona" +
+    (RL ? " · Relief : " + Relief.credits(RL) : "") }));
+  window.map = map;
+  UI.telemetry(map, RL);                       // tableau de bord : altitude, pente (lib/ui.js)
+
+  // ---- Infos ----
+  const info = document.getElementById("info");
+  if (route) {
+    const p = route.features[0].properties, cap = ((Math.atan2(target[0], target[1]) * D) + 360) % 360;
+    info.innerHTML = `<b>Itinéraire</b> ${p.length_m} m · pente max ${p.max_slope_deg}°<br>
+      Cap vers la cible ${cap.toFixed(0)}° · ligne droite ${p.direct_m} m<br>
+      <span class="dot" style="background:#2e86ff"></span> habitat &nbsp; <span class="dot" style="background:#ffb347"></span> cible
+      &nbsp; <span style="color:#3ddc84">▭</span> zone de navigation<br>
+      <span class="tag">Carte : données NASA réelles · position : simulée</span>`;
+  } else info.textContent = M2.themis ? "Plan 2D · THEMIS 100 m · image CTX 5 m recalée sur les zones" : "Lancez build_2d.sh";
+  if (route) info.classList.add("long");
+
+  // ---- Zone de navigation : hors zone = consultation seulement ----
+  const inZone = (ll) => hasLocal && ll.lng >= M3.bounds[0] && ll.lng <= M3.bounds[2] && ll.lat >= M3.bounds[1] && ll.lat <= M3.bounds[3];
+  const banner = document.getElementById("banner");
+  const updBanner = () => { banner.style.display = hasLocal && map.getZoom() >= 11 && !inZone(map.getCenter()) ? "block" : "none"; };   // seulement s'il existe une zone de navigation
+
+  // ---- Échelle martienne (la carte est en « mètres terrestres », facteur K) ----
+  const sTxt = document.getElementById("scaletxt"), sBar = document.getElementById("scalebar");
+  const updScale = () => {
+    const c = map.getCenter(), mpp = 78271.51696 * Math.cos(c.lat / D) / 2 ** map.getZoom() / K;
+    const target = mpp * 120, p = 10 ** Math.floor(Math.log10(target));
+    const nice = [1, 2, 5, 10].map(f => f * p).filter(v => v <= target).pop() || p;
+    sBar.style.width = `${nice / mpp}px`;
+    sTxt.textContent = nice >= 1000 ? `${nice / 1000} km` : `${nice} m`;
+  };
+  map.on("move", () => { updScale(); updBanner(); });
+  map.on("load", () => { updScale(); updBanner(); });
+
+  const coords = document.getElementById("coords");
+  map.on("mousemove", (e) => {
+    const [x, y] = toXY(e.lngLat.lng, e.lngLat.lat);
+    coords.textContent = `${e.lngLat.lat.toFixed(5)}°N ${e.lngLat.lng.toFixed(5)}°E` +
+      (inZone(e.lngLat) ? `  |  X ${x.toFixed(0)} m  Y ${y.toFixed(0)} m  |  ${Math.hypot(x, y).toFixed(0)} m de l'habitat` : "");
+  });
+  map.on("click", (e) => {
+    if (!inZone(e.lngLat)) return;
+    const [x, y] = toXY(e.lngLat.lng, e.lngLat.lat).map(v => v.toFixed(0));
+    new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`X ${x} m, Y ${y} m<br><code>python3 make_cost.py --target ${x} ${y}</code>`).addTo(map);
+  });
+
+  // ---- Sites d'intérêt : points cliquables + liste ----
+  const goSite = (s) => {
+    const [w, so, e, n] = siteBox(s);
+    map.fitBounds([[w, so], [e, n]], { padding: 60, duration: 3000 });
+    new maplibregl.Popup({ offset: 12 }).setLngLat([s.lon, s.lat]).setHTML(
+      `<b>${s.name}</b><br>${s.mission}<br><i>${s.why}</i><br>
+       <span class="tag">${Math.abs(s.lat).toFixed(2)}°${s.lat >= 0 ? "N" : "S"} ${Math.abs(s.lon).toFixed(2)}°${s.lon >= 0 ? "E" : "O"}
+       (${s.coord === "officiel" ? "coordonnées officielles" : "centre approximatif"})<br>
+       ${siteReady(s) ? "✔ détail CTX 5 m disponible" : "Détail CTX pas encore construit (build_sites.sh)"}</span>`).addTo(map);
+  };
+  const list = document.getElementById("sitelist");
+  for (const p of [1, 2]) {
+    const ss = SITES.filter(s => s.priority === p); if (!ss.length) continue;
+    list.insertAdjacentHTML("beforeend", `<div class="tag">Priorité ${p}</div>`);
+    for (const s of ss) {
+      const b = document.createElement("button");
+      b.innerHTML = `${s.name}<span class="q ${siteReady(s) ? "ok" : "warn"}">${siteReady(s) ? "image CTX 5 m disponible" : "image CTX pas encore construite"}</span>`;
+      b.title = `${s.mission} — ${s.why}`;
+      b.onclick = () => goSite(s); list.appendChild(b);
+      const el = document.createElement("div"); el.className = "site";
+      el.innerHTML = `<div class="pt" style="background:${p === 1 ? "#ff7a1a" : "#c9b037"}"></div><div class="lb">${s.name}</div>`;
+      el.onclick = (ev) => { ev.stopPropagation(); goSite(s); };
+      new maplibregl.Marker({ element: el, anchor: "left", offset: [-7, 0] }).setLngLat([s.lon, s.lat]).addTo(map);
+    }
+  }
+
+  // ---- Boutons ----
+  const $ = (id) => document.getElementById(id);
+  $("bhome").onclick = () => map.flyTo({ center: toLL(0, 0), zoom: 15, bearing: 0, duration: 2500 });
+  $("bplanet").onclick = () => map.flyTo({ center: [0, 0], zoom: 1.2, bearing: 0, duration: 2500 });
+  const vis = (ids, on) => ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, "visibility", on ? "visible" : "none"));
+  $("lslope").onchange = (e) => vis(["slope"], e.target.checked);
+  if (!hasLocal) $("lslope").parentElement.style.display = "none";   // pentes de la zone de navigation (build_3d.sh)
+  $("lhill").onchange = (e) => Relief.show(map, RL, "hillshade", e.target.checked);
+  $("lcont").onchange = (e) => Relief.show(map, RL, "contours", e.target.checked);
+  $("lrslope").onchange = (e) => Relief.show(map, RL, "slope", e.target.checked);
+  $("lctxnv").onchange = (e) => map.getStyle().layers.filter(l => l.id.startsWith("ctxnv_")).forEach(l => map.setLayoutProperty(l.id, "visibility", e.target.checked ? "visible" : "none"));
+  if (!RL) ["lhill", "lcont", "lrslope"].forEach(id => $(id).parentElement.style.display = "none");
+  $("lroute").onchange = (e) => vis(["route"], e.target.checked);
+  $("lhaz").onchange = (e) => vis(["haz-fill", "haz-line", "haz-pt"], e.target.checked);
+  $("lzone").onchange = (e) => vis(["zone"], e.target.checked);
+})();
+</script>
+</body>
+</html>

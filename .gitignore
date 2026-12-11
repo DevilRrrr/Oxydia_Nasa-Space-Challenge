@@ -1,0 +1,20 @@
+# Tuiles de la carte (15 Go, 2,2 millions de fichiers) : publiées en archives dans la Release
+/web/tiles2d/
+/web/tiles3d/
+
+# Binaires Electron : livrés par l'installateur de la Release ; seules les sources de l'application sont suivies
+/MarsNav-win32-x64/*
+!/MarsNav-win32-x64/LISEZMOI.txt
+!/MarsNav-win32-x64/resources/
+/MarsNav-win32-x64/resources/*
+!/MarsNav-win32-x64/resources/app/
+
+# Fichiers produits (archives de données, installateur)
+/livraison/
+node_modules/
+
+# Sauvegardes de travail et transcription de session
+*.avant_*
+*.orig
+*.orig_avant_relief
+conversation.txt

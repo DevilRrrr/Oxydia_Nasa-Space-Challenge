@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mars Nav — 3D</title>
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="lib/ui.css">
+</head>
+<body>
+<div id="map"></div>
+<div id="cross"></div>
+<header id="top" class="glass">
+  <span class="logo"></span>
+  <div class="ttl"><b>Mars Nav</b><span id="info">Loading…</span></div>
+  <nav class="seg" aria-label="View"><a href="nav2d.html" title="2D map">2D</a><a class="on" href="index3d.html" title="3D terrain">3D</a></nav>
+</header>
+<aside id="sites" class="glass">
+  <button class="phead" data-toggle="#sites"><i data-icon="pin"></i>Destinations<i data-icon="chevron"></i></button>
+  <div id="sitelist"></div>
+</aside>
+<div id="rail">
+  <button id="blayers" class="fab" data-toggle="#layers" title="Layers" aria-label="Layers"><i data-icon="layers"></i></button>
+  <button id="b3d" class="fab on sep" title="3D terrain" aria-label="3D terrain"><i data-icon="mountain"></i></button>
+  <button id="bglobe" class="fab on" title="Globe" aria-label="Globe"><i data-icon="globe"></i></button>
+  <button id="bexag" class="fab" title="Terrain exaggeration" aria-label="Terrain exaggeration">×1</button>
+  <button id="bhome" class="fab" title="Center on habitat" aria-label="Home"><i data-icon="home"></i></button>
+</div>
+<section id="layers" class="glass">
+  <h4>Terrain</h4>
+  <label class="sw"><input type="checkbox" id="lhill" checked><span>Hillshade</span></label>
+  <label class="sw"><input type="checkbox" id="lcont"><span>Contour lines</span></label>
+  <label class="sw"><input type="checkbox" id="lrslope"><span>Slopes</span></label>
+  <label class="sw"><input type="checkbox" id="lrelief"><span>Colored elevation</span></label>
+  <label class="sw"><input type="checkbox" id="lslope" checked><span>Dangerous slopes</span></label>
+  <h4>Navigation</h4>
+  <label class="sw"><input type="checkbox" id="lroute" checked><span>Route</span></label>
+  <label class="sw"><input type="checkbox" id="lhaz" checked><span>Hazard areas</span></label>
+  <label class="sw" title="CTX image whose position on the terrain could not be measured"><input type="checkbox" id="lctxnv" checked><span>Unverified image</span></label>
+</section>
+<section id="telemetry" class="glass nodata" aria-live="off">
+  <div class="row">
+    <div><div class="k">Altitude</div><div class="v num" id="t_alt">—</div></div>
+    <div id="t_slopebox"><div class="k">Slope</div><div class="v num"><span id="t_slope">—</span><span id="t_dir"><i data-icon="arrow"></i><span id="t_dirtxt"></span></span></div></div>
+  </div>
+  <div id="gauge" title="Slope: green under 15°, yellow 15 to 20°, orange 20 to 25°, red over 25°"><i></i></div>
+  <div class="meta"><span class="chip" id="t_src">terrain</span><span id="t_base"></span><span id="t_mode" class="tag"></span></div>
+  <span id="coords" class="num"></span>
+</section>
+<div id="legend" class="glass"><span style="--c:#ffe600">15 to 20°</span><span style="--c:#ff8c00">20 to 25°</span><span style="--c:#e60000">over 25°</span></div>
+<div id="scale" class="glass"><span id="scaletxt" class="num"></span><div id="scalebar"></div></div>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/relief.js"></script>
+<script src="lib/tileguard.js"></script>
+<script src="lib/ui.js"></script>
+<script src="lib/route.js"></script>
+<script src="lib/obs.js"></script>
+<script>
+(async () => {
+  UI.init();                                   // icônes, volets, légende (lib/ui.js)
+  const get = (u) => fetch(u, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const M3 = await get("data/meta3d.json");
+  if (!M3) { document.getElementById("info").textContent = "Run build_global.sh (whole planet) or build_map.sh + build_3d.sh"; return; }
+  // Sans zone locale : repère centré sur le site de Perseverance
+  const M = (M3.bounds && await get("data/meta.json")) || { lon0: 77.4298, lat0: 18.4663, size_m: 4000 };
+  const hasLocal = !!M3.img;
+  const RL = window.Relief ? await Relief.load() : null;      // reliefs détaillés (build_relief.sh)
+
+  // ---- Conversions : mètres locaux <-> lon/lat martiennes ----
+  const RM = 3396190, K = 6378137 / RM;            // la carte est K fois trop large -> exagération K
+  const D = 180 / Math.PI, cos0 = Math.cos(M.lat0 / D);
+  const toLL = (x, y) => [M.lon0 + x / (RM * cos0) * D, M.lat0 + y / RM * D];
+  const toXY = (lon, lat) => [(lon - M.lon0) / D * RM * cos0, (lat - M.lat0) / D * RM];
+  const convert = (c) => typeof c[0] === "number" ? toLL(c[0], c[1]) : c.map(convert);
+  const geo = (g) => (g && g.features.forEach(f => f.geometry.coordinates = convert(f.geometry.coordinates)), g);
+
+  const route = hasLocal ? geo(await get("data/route.geojson")) : null;
+  const haz = hasLocal ? geo(await get("data/hazards.geojson")) : null;
+  const empty = { type: "FeatureCollection", features: [] };
+
+  const raster = (name, extra = {}) => Object.assign({
+    type: "raster", tiles: [`tiles3d/${name}/{z}/{x}/{y}.${M3[name].ext || "png"}`], tileSize: 256,
+    minzoom: M3[name].minzoom, maxzoom: M3[name].maxzoom }, extra);
+  const local = { bounds: M3.bounds }, region = { bounds: M3.region || M3.bounds };
+  // Tuiles d'altitude : au-delà du zoom global, seules celles des zones existent (liste connue : RL.index).
+  // On ne demande au serveur que celles qui existent : pas d'aller-retour réseau pour une tuile absente.
+  if (RL) maplibregl.addProtocol("marsdem", async (params, ac) => {
+    const m = params.url.match(/(\d+)\/(\d+)\/(\d+)\.png$/);
+    if (m && +m[1] > RL.meta.global.maxzoom && !RL.index.has(`${m[1]}/${m[2]}/${m[3]}`)) throw new Error("tuile absente");
+    const r = await fetch(params.url.replace("marsdem://", ""), { signal: ac.signal });
+    if (!r.ok) throw new Error("tuile absente");
+    return { data: await r.arrayBuffer() };
+  });
+  const dem = { type: "raster-dem", encoding: "mapbox", tiles: [(RL ? "marsdem://" : "") + "tiles3d/dem/{z}/{x}/{y}.png"], tileSize: 256,
+                minzoom: M3.dem.minzoom, maxzoom: M3.dem.maxzoom };
+  if (!M3.absolute) dem.bounds = M3.region || M3.bounds;   // sans globe : relief limité à Jezero
+
+  // Points (habitat, cible) dessinés SUR le terrain : ils ne glissent plus au zoom
+  const target = route ? route.features[0].properties.target : null;
+  const pois = { type: "FeatureCollection", features: hasLocal ? [
+    { type: "Feature", properties: { kind: "habitat" }, geometry: { type: "Point", coordinates: toLL(0, 0) } }] : [] };
+  if (target) pois.features.push(
+    { type: "Feature", properties: { kind: "cible" }, geometry: { type: "Point", coordinates: toLL(...target) } });
+
+  const sources = {
+    dem, hs: Object.assign({}, dem),
+    route: { type: "geojson", data: route || empty },
+    haz: { type: "geojson", data: haz || empty },
+    pois: { type: "geojson", data: pois },
+  };
+  const layers = [{ id: "bg", type: "background", paint: { "background-color": "#6b3f27" } }];
+  if (M3.global) { sources.global = raster("global"); layers.push({ id: "global", type: "raster", source: "global" }); }
+  if (M3.ctx) { sources.ctx = raster("ctx", region); layers.push({ id: "ctx", type: "raster", source: "ctx" }); }
+  // Images détaillées comme en 2D : THEMIS 100 m, CTX 5 m des sites, CTX recalé sur le relief des zones
+  const [M2, SM, CR] = await Promise.all([get("data/meta2d.json"), get("data/sites_meta.json"), get("data/ctx_recale.json")]);
+  const tiles2 = (dir, m, extra = {}) => Object.assign({ type: "raster", tileSize: 256,
+    tiles: [`${dir}/{z}/{x}/{y}.${m.ext || "png"}`], minzoom: m.minzoom, maxzoom: m.maxzoom }, extra);
+  if (M2 && M2.themis) {
+    sources.themis = tiles2("tiles2d/themis", M2.themis);
+    layers.push({ id: "themis", type: "raster", source: "themis",
+      paint: { "raster-opacity": ["interpolate", ["linear"], ["zoom"], 3, 0, 6, 1], "raster-fade-duration": 0 } });
+  }
+  if (SM && SM.ctx) { sources.ctxsites = tiles2("tiles2d/ctx_sites", SM.ctx);
+                      layers.push({ id: "ctxsites", type: "raster", source: "ctxsites", paint: { "raster-fade-duration": 0 } }); }
+  const ctxRecale = (CR, sources, layers) => {     // CTX recalé sur le relief (ctx_recale.py), par zone
+    if (!CR) return;
+    for (const [id, c] of Object.entries(CR.zones)) {
+      sources["ctxr_" + id] = { type: "raster", tileSize: 256, tiles: [`${c.dir}/{z}/{x}/{y}.${c.ext}`],
+                                 minzoom: c.minzoom, maxzoom: c.maxzoom, bounds: c.bounds };
+      layers.push({ id: "ctxr_" + id, type: "raster", source: "ctxr_" + id, paint: { "raster-fade-duration": 0 } });
+    }
+  };
+  // Zones où le calage de l'image n'a pas pu être vérifié (hachures orange), ajoutées au-dessus du relief
+  const ctxNonVerifie = (CR, sources, layers) => {
+    if (!CR) return;
+    for (const [id, c] of Object.entries(CR.zones)) {
+      if (!c.non_verifie) continue;
+      sources["ctxnv_" + id] = { type: "geojson", data: c.non_verifie };
+      layers.push({ id: "ctxnv_" + id + "_l", type: "line", source: "ctxnv_" + id, minzoom: 10.5,     // contour discret, de près
+                    paint: { "line-color": "#ff8c00", "line-width": 1.2, "line-opacity": 0.75, "line-dasharray": [2, 3] } });
+    }
+  };
+  ctxRecale(CR, sources, layers);
+  if (hasLocal) {
+    Object.assign(sources, { img: raster("img", local), relief: raster("relief", local), slope: raster("slope", local) });
+    layers.push({ id: "img", type: "raster", source: "img" });
+  }
+  // Relief des zones détaillées, drapé sur le terrain : ombrage, pentes, courbes de niveau
+  if (RL) { const st = Relief.style(RL, { hillshade: true }); Object.assign(sources, st.sources); layers.push(...st.layers); }
+  ctxNonVerifie(CR, sources, layers);
+  layers.push({ id: "hillshade", type: "hillshade", source: "hs",
+      paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#2a1408",
+               "hillshade-highlight-color": "#fff4e6", "hillshade-illumination-anchor": "map" } });
+  if (hasLocal) layers.push(
+    { id: "relief", type: "raster", source: "relief", layout: { visibility: "none" }, paint: { "raster-opacity": 0.6 } },
+    { id: "slope", type: "raster", source: "slope" });
+  layers.push(
+    { id: "haz-fill", type: "fill", source: "haz", filter: ["==", "$type", "Polygon"],
+      paint: { "fill-color": "#ff3b30", "fill-opacity": 0.3 } },
+    { id: "haz-line", type: "line", source: "haz", filter: ["==", "$type", "Polygon"],
+      paint: { "line-color": "#ff3b30", "line-width": 2 } },
+    { id: "haz-pt", type: "circle", source: "haz", filter: ["==", "$type", "Point"],
+      paint: { "circle-color": "#ff3b30", "circle-opacity": 0.4, "circle-radius": 8, "circle-pitch-alignment": "map",
+               "circle-stroke-color": "#ff3b30", "circle-stroke-width": 2 } },
+    { id: "route", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": "#00e5ff", "line-width": 5 } },
+    { id: "pois", type: "circle", source: "pois",
+      paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 4, 14, 9, 18, 14],
+               "circle-color": ["match", ["get", "kind"], "habitat", "#2e86ff", "#ffb347"],
+               "circle-stroke-color": "#fff", "circle-stroke-width": 3, "circle-pitch-alignment": "map" } });
+
+  let exag = 1;
+  // Globe vu de loin, carte plane (Mercator) dès le zoom 7. Le préréglage "globe" de MapLibre fait cette bascule
+  // entre les zooms 11 et 12, là où la caméra est à quelques km du sol : pendant la bascule, le tri des tuiles
+  // visibles (calculé sur le globe) ne correspond plus à l'image dessinée (mélange globe/plan) dès que le relief est
+  // loin de l'altitude 0 (Jezero -2 600 m, Olympus +21 km, relief ×2) -> des pans de carte, voire toute la carte,
+  // disparaissaient en vue inclinée. Aux zooms 6-7 la caméra est à ~1 000 km : l'écart est négligeable (0 % mesuré).
+  const GLOBE = { type: ["interpolate", ["linear"], ["zoom"], 6, "vertical-perspective", 7, "mercator"] };
+  if (window.TileGuard) TileGuard.apply(await TileGuard.load(), sources);   // pas de requête pour une tuile absente
+  const map = new maplibregl.Map({
+    container: "map", center: toLL(0, 0), zoom: 2.2, pitch: 0, maxPitch: 75, attributionControl: false, fadeDuration: 0,
+    pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5), maxTileCacheZoomLevels: 8,
+    style: { version: 8, projection: GLOBE, sources, layers,
+             terrain: { source: "dem", exaggeration: K * exag },
+             sky: { "sky-color": "#1b0f0a", "horizon-color": "#d08a5a", "fog-color": "#c98458",
+                    "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.5, "fog-ground-blend": 0.7,
+                    "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 8, 1, 11, 0] } }
+  });
+  map.on("error", (e) => { if (!(e && e.error && /tuile absente/.test(e.error.message))) console.error(e && e.error || e); });
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
+  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "THEMIS: NASA/JPL/ASU · CTX: NASA/JPL/MSSS/The Murray Lab (registered to the terrain) · HiRISE/DTM: NASA/JPL/UArizona, USGS" +
+    (RL ? " · Terrain: " + Relief.credits(RL) : "") }));
+
+  // ---- Infos ----
+  const info = document.getElementById("info");
+  if (route) {
+    const p = route.features[0].properties;
+    const cap = ((Math.atan2(target[0], target[1]) * D) + 360) % 360;
+    info.innerHTML = `<b>Route</b> ${p.length_m} m · max slope ${p.max_slope_deg}°<br>
+      Bearing to target ${cap.toFixed(0)}° · straight line ${p.direct_m} m<br>
+      <span class="dot" style="background:#2e86ff"></span> habitat &nbsp; <span class="dot" style="background:#ffb347"></span> target<br>
+      <span class="tag">Map and terrain: real NASA data · position: simulated</span>`;
+  } else info.innerHTML = hasLocal ? "No route: <code>python3 make_cost.py --target X Y</code>"
+    : "3D terrain · registered CTX 5 m imagery · right-click + drag to tilt";
+  if (!hasLocal) { document.getElementById("bhome").title = "Go to Jezero"; document.getElementById("bhome").setAttribute("aria-label", "Go to Jezero"); }
+  if (route || hasLocal) info.classList.add("long");
+
+  const coords = document.getElementById("coords");
+  map.on("mousemove", (e) => {
+    const [x, y] = toXY(e.lngLat.lng, e.lngLat.lat);
+    const local = Math.abs(x) < 5e4 && Math.abs(y) < 5e4;
+    coords.textContent = `${e.lngLat.lat.toFixed(5)}°N ${e.lngLat.lng.toFixed(5)}°E` +
+      (local ? `  |  X ${x.toFixed(0)} m  Y ${y.toFixed(0)} m  |  ${Math.hypot(x, y).toFixed(0)} m from the habitat` : "");
+  });
+  // clic : départ / arrivée de l'itinéraire (lib/route.js)
+
+  // ---- Vol d'arrivée : du globe vers la zone de sortie ----
+  // zoom pour que la zone remplisse l'écran (dépend de sa taille)
+  const fitZ = Math.log2(156543 * cos0 * Math.min(innerWidth, innerHeight) / (M.size_m * K)) - 0.6;
+  const home = hasLocal ? { center: toLL(0, 0), zoom: fitZ, pitch: 62, bearing: -25 }
+                        : { center: toLL(0, 0), zoom: 7.5, pitch: 55, bearing: -15 };   // vue du cratère Jezero
+  // on montre d'abord le globe chargé, puis on plonge vers Jezero
+  let flown = false;
+  const fly = () => { if (!flown) { flown = true; map.flyTo({ ...home, duration: 7000, essential: true }); } };
+  map.once("idle", () => setTimeout(fly, 1200));
+  setTimeout(fly, 9000);
+
+  // ---- Caméra posée sur le relief ----
+  // Mars est à -2 600 m à Jezero (et jusqu'à +21 km ailleurs) : on recale la hauteur de référence
+  // de la caméra sur le terrain après chaque déplacement, sinon elle se retrouve trop haut/trop bas.
+  let clamping = false;
+  const groundAt = (ll) => map.terrain && map.terrain.getElevationForLngLatZoom
+    ? map.terrain.getElevationForLngLatZoom(ll, map.transform.tileZoom)     // altitude absolue (exagérée)
+    : (map.queryTerrainElevation(ll) || 0) + map.getCenterElevation();
+  // Hauteur de la caméra (m, exagérés) : en projection globe, MapLibre renvoie NaN pour getCameraAltitude
+  // et sa protection « caméra sous le relief » ne joue pas ; on la calcule nous-mêmes.
+  const cameraHeight = () => {
+    const t = map.transform, c = map.getCenter();
+    const ppm = t.worldSize / (2 * Math.PI * 6378137 * Math.cos(c.lat / D));
+    return map.getCenterElevation() + t.cameraToCenterDistance * Math.cos(map.getPitch() / D) / ppm;
+  };
+  const keepCameraAboveGround = () => {
+    for (let i = 0; i < 16 && map.getTerrain() && map.getPitch() > 0; i++) {
+      // sol sous la caméra ET juste devant elle, le long de la visée (paroi ou crête toute proche)
+      const cam = map.transform.getCameraLngLat(), c = map.getCenter();
+      let ground = -Infinity;
+      for (const f of [0, 0.03, 0.06, 0.1])
+        ground = Math.max(ground, groundAt(new maplibregl.LngLat(cam.lng + (c.lng - cam.lng) * f, cam.lat + (c.lat - cam.lat) * f))
+                                  + f * (cameraHeight() - map.getCenterElevation()));   // la visée descend vers le centre
+      const margin = 60 * map.getTerrain().exaggeration;                        // 60 m réels au-dessus du sol
+      if (!(cameraHeight() < ground + margin)) break;
+      map.jumpTo({ pitch: Math.max(0, map.getPitch() - 5) });                   // on redresse la caméra
+    }
+  };
+  const clampToGround = () => {
+    if (clamping) return; clamping = true;
+    try {
+      const target = map.getTerrain() ? groundAt(map.getCenter()) : 0;
+      if (Math.abs(target - map.getCenterElevation()) > 1) map.setCenterElevation(target);
+      keepCameraAboveGround();
+    } finally { clamping = false; }
+  };
+  map.on("moveend", clampToGround);
+  map.on("sourcedata", (e) => { if (e.sourceId === "dem" && e.isSourceLoaded && !map.isMoving()) clampToGround(); });
+
+  // ---- Boutons ----
+  const $ = (id) => document.getElementById(id);
+  $("b3d").onclick = (e) => {
+    const on = e.target.classList.toggle("on");
+    map.setTerrain(on ? { source: "dem", exaggeration: K * exag } : null);
+    map.easeTo({ pitch: on ? 62 : 0, duration: 800 });
+    clampToGround();
+  };
+  $("bglobe").onclick = (e) => map.setProjection(e.target.classList.toggle("on") ? GLOBE : { type: "mercator" });
+  $("bexag").onclick = (e) => {
+    exag = exag === 1 ? 2 : 1; e.target.textContent = `×${exag}`;
+    e.target.classList.toggle("on", exag !== 1);
+    if ($("b3d").classList.contains("on")) { map.setTerrain({ source: "dem", exaggeration: K * exag }); setTimeout(clampToGround, 300); }
+  };
+  $("bhome").onclick = () => map.flyTo({ ...home, duration: 2000 });
+  const vis = (ids, on) => ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, "visibility", on ? "visible" : "none"));
+  $("lrelief").onchange = (e) => vis(["relief"], e.target.checked);
+  // ---- Altitude sous le curseur (tuiles d'altitude décodées, comme en 2D) ----
+  UI.telemetry(map, RL); UI.scale(map, K);            // tableau de bord et échelle (lib/ui.js)
+  // ---- Zones importantes : liste cliquable, avec la qualité du relief et de l'image ----
+  const SITES = ((await get("data/sites.json")) || { sites: [] }).sites;
+  const quality = (s) => {
+    const z = RL && RL.meta.zones[s.id], c = CR && CR.zones[s.id];
+    if (!z) return ["CTX 5 m imagery · global terrain 200 m", "warn"];
+    if (z.grossier) return ["CTX 5 m imagery, not registered · coarse terrain 200 m", "warn"];
+    const rel = `${z.best.kind} terrain ${z.best.res_m} m`;
+    if (!c) return [`${rel} · CTX imagery not registered`, "warn"];
+    return [`${rel} · registered imagery, verified on ${c.couverture_verifiee_pct}% of the area`, c.couverture_verifiee_pct >= 80 ? "ok" : "warn"];
+  };
+  const goSite = (s) => {
+    const z = RL && RL.meta.zones[s.id];
+    const b = z && !z.grossier && z.sources.length ? z.sources[z.sources.length - 1].bounds : null;   // relief le plus fin
+    const ctr = b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : [s.lon, s.lat];
+    map.flyTo({ center: ctr, zoom: z && !z.grossier ? 11.5 : 9.5, pitch: 60, bearing: -20, duration: 3500, essential: true });
+  };
+  const list = $("sitelist");
+  for (const p of [1, 2, 3]) {
+    const ss = SITES.filter(s => s.priority === p); if (!ss.length) continue;
+    list.insertAdjacentHTML("beforeend", `<div class="tag">Priority ${p}</div>`);
+    for (const s of ss) {
+      const [txt, cls] = quality(s);
+      const b = document.createElement("button");
+      b.innerHTML = `${s.name}<span class="q ${cls}">${txt}</span>`; b.title = `${s.mission} — ${s.why}`;
+      b.onclick = () => goSite(s); list.appendChild(b);
+    }
+  }
+  $("lhill").onchange = (e) => Relief.show(map, RL, "hillshade", e.target.checked);
+  $("lcont").onchange = (e) => Relief.show(map, RL, "contours", e.target.checked);
+  $("lrslope").onchange = (e) => Relief.show(map, RL, "slope", e.target.checked);
+  $("lctxnv").onchange = (e) => map.getStyle().layers.filter(l => l.id.startsWith("ctxnv_")).forEach(l => map.setLayoutProperty(l.id, "visibility", e.target.checked ? "visible" : "none"));
+  if (!RL) ["lhill", "lcont", "lrslope"].forEach(id => $(id).parentElement.style.display = "none");
+  if (!hasLocal) ["lrelief", "lslope"].forEach(id => $(id).parentElement.style.display = "none");
+  $("lslope").onchange = (e) => vis(["slope"], e.target.checked);
+  $("lroute").onchange = (e) => vis(["route"], e.target.checked);
+  $("lhaz").onchange = (e) => vis(["haz-fill", "haz-line", "haz-pt"], e.target.checked);
+  window.map = map;
+})();
+</script>
+</body>
+</html>

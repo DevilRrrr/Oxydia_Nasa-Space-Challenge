@@ -1,0 +1,13 @@
+{
+ "absolute": true,
+ "global_dem_maxzoom": 7,
+ "global": {
+  "minzoom": 0,
+  "maxzoom": 7,
+  "ext": "webp"
+ },
+ "dem": {
+  "minzoom": 0,
+  "maxzoom": 16
+ }
+}
